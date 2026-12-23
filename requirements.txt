@@ -1,4 +1,4 @@
 flask
 numpy
 scipy
-anthropic
+google-genai
