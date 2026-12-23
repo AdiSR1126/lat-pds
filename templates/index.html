@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lab Distribusi Peluang</title>
+<meta name="claude:search" content="Kalkulator distribusi probabilitas diskrit dan kontinu berbahasa Indonesia. Menampilkan rumus, grafik, langkah penyelesaian, simulasi acak, serta rangkuman dan soal studi kasus dari AI.">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600&family=Source+Serif+4:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fbfcfd;--fg:#1b2430;--mut:#5b6676;--line:#d5dce5;--blue:#1f5fbf;--mark:#ffe56b;--box:#fff;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#141a22;--fg:#e7ecf3;--mut:#9ba7b8;--line:#303a48;--blue:#7fb0ff;--mark:#6b5a00;--box:#1b232e}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#141a22;--fg:#e7ecf3;--mut:#9ba7b8;--line:#303a48;--blue:#7fb0ff;--mark:#6b5a00;--box:#1b232e}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 'Source Sans 3',sans-serif}
+main{max-width:860px;margin:auto;padding:20px 16px 48px}
+h1,h2{font-family:'Source Serif 4',serif;line-height:1.2}h1{margin:0 0 4px;font-size:2rem}h2{font-size:1.3rem;margin:32px 0 10px}
+nav{border-bottom:2px solid var(--line);margin:16px 0}nav div{display:flex;flex-wrap:wrap;gap:4px;align-items:center}nav b{width:70px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--box);color:var(--fg);padding:6px 12px;border-radius:4px;margin-bottom:6px}
+button.on,button.go{background:var(--blue);border-color:var(--blue);color:var(--bg);font-weight:600}
+label{display:inline-block;margin:0 10px 10px 0;font-weight:600}input{display:block;font:inherit;width:140px;padding:7px;border:1px solid var(--line);border-radius:4px;background:var(--box);color:var(--fg)}
+.f,li{overflow-x:auto}.f{background:var(--box);border-left:4px solid var(--blue);padding:12px 16px;font-size:1.15rem;white-space:nowrap}
+.q{display:inline-block;vertical-align:middle;text-align:center}.q>span{display:block;padding:0 4px}.q>span+span{border-top:1px solid}
+.res{display:flex;flex-wrap:wrap;gap:8px 28px;margin:16px 0}.res b{display:block;font-size:1.5rem;background:linear-gradient(transparent 55%,var(--mark) 55%)}
+svg{width:100%;height:auto}svg text{fill:var(--mut);font-size:12px}
+.t{max-height:260px;overflow:auto}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid var(--line);padding:3px 8px;text-align:right}
+#ai{white-space:pre-wrap}#err{color:#d33;font-weight:600}
+</style>
+<main>
+<h1>Lab Distribusi Peluang</h1>
+<div>Pilih distribusi, isi angkanya, lalu lihat rumus, grafik, dan cara menghitungnya.</div>
+<nav id="nav"></nav>
+<h2 id="name"></h2><p id="story"></p>
+<div id="form"></div>
+<button class="go" id="go">Hitung peluang</button> <button id="ex">Isi contoh</button>
+<div id="err" role="alert"></div>
+<div id="out">
+<div class="res" id="res"></div>
+<h2>Rumus</h2><div class="f" id="formula"></div>
+<h2>Grafik dan simulasi</h2>
+<svg id="chart" viewBox="0 0 600 260" role="img" aria-label="Grafik distribusi"></svg>
+<div>Batang biru muda menandai X ≤ nilai yang dicari. Garis titik oranye adalah hasil simulasi.</div>
+<p><button id="run">Jalankan simulasi</button> <button id="reset">Ulang simulasi</button> <span id="sim"></span></p>
+<h2>Penyelesaian langkah demi langkah</h2><ol id="steps"></ol>
+<div id="tbl"></div>
+</div>
+<h2>Rangkuman dan studi kasus dari AI</h2>
+<p id="count"></p>
+<button class="go" id="ask">Buat rangkuman dan soal</button> <button id="clear">Hapus riwayat</button>
+<div id="ai" aria-live="polite"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id),D={{ daftar|tojson }};
+let id,S,timer,hist=[];
+try{hist=JSON.parse(localStorage.getItem('h'))||[]}catch(e){}
+for(const d of[true,false]){const row=document.createElement('div');row.innerHTML=`<b>${d?'Diskrit':'Kontinu'}</b>`;for(const k in D)if(D[k][1]===d){const b=document.createElement('button');b.textContent=D[k][0];b.id='m_'+k;b.onclick=()=>pick(k);row.append(b)}$('nav').append(row)}
+function count(){$('count').textContent=hist.length+' perhitungan tersimpan akan dirangkum.';try{localStorage.setItem('h',JSON.stringify(hist))}catch(e){}}
+function fill(){D[id][3].forEach(p=>$('i_'+p[0]).value=p[2]);$('i_x').value=D[id][4]}
+function pick(k){if(id)$('m_'+id).className='';id=k;$('m_'+k).className='on';const d=D[k];$('name').textContent='Distribusi '+d[0];$('story').textContent='Contoh: '+d[2];
+$('form').innerHTML=d[3].concat([['x','Nilai dicari']]).map(p=>`<label>${p[1]}<input id="i_${p[0]}" type="number" step="any"></label>`).join('');fill();calc(false)}
+async function post(url,body){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw Error(j.error);return j}
+let urut=0;
+async function calc(save){stop();const n=++urut,param={};D[id][3].forEach(p=>param[p[0]]=$('i_'+p[0]).value);
+try{const r=await post('/api/hitung',{jenis:id,param,x:$('i_x').value});if(n!==urut)return;S=r;$('err').textContent='';$('out').hidden=false}
+catch(e){if(n===urut){$('err').textContent=e.message;$('out').hidden=true}return}
+S.N=0;S.hit=0;S.bin=S.titik.map(()=>0);
+$('res').innerHTML=S.hasil.map(a=>`<div>${a[0]}<b>${a[1]}</b></div>`).join('');$('formula').innerHTML=S.rumus;$('steps').innerHTML=S.langkah.map(t=>`<li>${t}</li>`).join('');
+$('tbl').innerHTML=S.diskrit?`<h2>Tabel distribusi</h2><div class="t"><table><tr><th>k<th>P(X = k)</tr>${S.titik.map(t=>`<tr><td>${t[0]}<td>${t[1].toFixed(6)}`).join('')}</table></div>`:'';
+draw();$('sim').textContent='';
+if(save){hist.push({distribusi:S.nama,parameter:S.param,nilai:S.x,hasil:Object.fromEntries(S.hasil)});hist=hist.slice(-12);count()}}
+function draw(){const {titik,x,bin,N,lebar,diskrit}=S,emp=bin.map(b=>N?b/N/lebar:0),top=Math.max(...titik.map(p=>p[1]))*1.25||1,w=570/titik.length,Y=v=>230-Math.min(v/top,1)*215;
+let h='<path d="M25 230H595" stroke="currentColor"/>';titik.forEach((p,i)=>{const X=25+i*w;h+=`<rect x="${X+w*.08}" y="${Y(p[1])}" width="${w*.84}" height="${230-Y(p[1])}" fill="var(--blue)" opacity="${diskrit&&p[0]===x?1:p[0]<=x?.55:.2}"/>`;if(N)h+=`<circle cx="${X+w/2}" cy="${Y(emp[i])}" r="3" fill="#e8710a"/>`;if(i%Math.ceil(titik.length/10)==0)h+=`<text x="${X+w/2}" y="248" text-anchor="middle">${+p[0].toFixed(2)}</text>`});$('chart').innerHTML=h}
+function stop(){clearInterval(timer);timer=0;$('run').textContent='Jalankan simulasi'}
+$('run').onclick=()=>{if(timer)return stop();$('run').textContent='Jeda simulasi';timer=setInterval(()=>{for(const s of S.sim.slice(S.N,S.N+50)){const j=S.diskrit?s-S.lo:Math.floor((s-S.lo)/S.lebar);if(j>=0&&j<S.bin.length)S.bin[j]++;if(s<=S.x)S.hit++;S.N++}draw();$('sim').textContent=`${S.N} percobaan. Simulasi ${(S.hit/S.N).toFixed(4)}, teori ${S.le.toFixed(4)}`;if(S.N>=S.sim.length)stop()},80)};
+$('reset').onclick=()=>calc(false);$('go').onclick=()=>calc(true);$('ex').onclick=()=>{fill();calc(false)};
+$('clear').onclick=()=>{hist=[];count();$('ai').textContent=''};
+$('ask').onclick=async()=>{$('ask').disabled=true;$('ai').textContent='Menyusun rangkuman…';try{$('ai').textContent=(await post('/api/ai',{riwayat:hist})).teks}catch(e){$('ai').textContent=e.message}$('ask').disabled=false};
+count();pick('binomial');
+</script>
+</html>
