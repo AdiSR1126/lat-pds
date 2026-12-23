@@ -135,5 +135,14 @@ def ai():
         app.logger.exception("AI gagal")
         return jsonify(error=f"AI gagal dipanggil ({type(e).__name__})."), 502
 
+@app.get("/cek")
+def cek():
+    return jsonify(
+        key_terbaca=bool(os.getenv("GEMINI_API_KEY")),
+        nama_mirip=[repr(n) for n in os.environ if "GEMINI" in n.upper()],
+        lingkungan=os.getenv("VERCEL_ENV"),
+        alamat_utama=os.getenv("VERCEL_PROJECT_PRODUCTION_URL"),
+    )
+
 if __name__ == "__main__":
     app.run(debug=True)
