@@ -126,14 +126,21 @@ def ai():
     prompt = ("Kamu dosen statistika. Tulis dalam bahasa Indonesia, teks biasa tanpa markdown: rangkuman seluruh hasil, "
               "satu soal studi kasus per distribusi dengan parameter yang sama, lalu kunci jawaban singkat. "
               "Gunakan hanya angka dari data ini: " + json.dumps(riwayat, ensure_ascii=False))
-    try:
-        from google import genai
-        client = genai.Client()
-        r = client.models.generate_content(model="gemini-3.8-flash", contents=prompt)
-        return jsonify(teks=r.text)
-    except Exception as e:
-        app.logger.exception("AI gagal")
-        return jsonify(error=f"AI gagal dipanggil ({type(e).__name__})."), 502
+    from google import genai
+    from google.genai import errors
+    client = genai.Client()
+    kode = "?"
+    for model in ("gemini-3.8-flash", "gemini-3.5-flash-lite"):
+        try:
+            r = client.models.generate_content(model=model, contents=prompt)
+            return jsonify(teks=r.text)
+        except errors.APIError as e:
+            app.logger.exception("AI gagal: %s", model)
+            kode = e.code
+        except Exception as e:
+            app.logger.exception("AI gagal: %s", model)
+            kode = type(e).__name__
+    return jsonify(error=f"AI gagal dipanggil (kode {kode}). Coba lagi sebentar."), 502
 
 @app.get("/cek")
 def cek():
